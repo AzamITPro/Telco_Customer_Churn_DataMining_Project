@@ -17,6 +17,7 @@ st.set_page_config(
 current_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.abspath(os.path.join(current_dir, ".."))
 data_path = os.path.join(project_root, "data", "processed", "telco_cleaned.csv")
+rules_path = os.path.join(project_root, "data", "processed", "association_rules.csv")
 models_dir = os.path.join(project_root, "models")
 reports_dir = os.path.join(project_root, "reports")
 
@@ -31,22 +32,25 @@ def load_artifacts():
 
 @st.cache_data
 def load_data():
-    return pd.read_csv(data_path)
+    df_data = pd.read_csv(data_path)
+    df_rules = pd.read_csv(rules_path) if os.path.exists(rules_path) else pd.DataFrame()
+    return df_data, df_rules
 
 model, kmeans, scaler, feature_names = load_artifacts()
-df = load_data()
+df, rules_df = load_data()
 
 # رأس الصفحة
 st.title("📊 نظام تنقيب بيانات وسلوك عملاء الاتصالات")
 st.markdown("**Telecom Customer Churn Analytics & Prediction System** | *End-to-End Data Mining Project*")
 st.divider()
 
-# القائمة العلوية للتبويبات
-tab1, tab2, tab3, tab4 = st.tabs([
+# القائمة العلوية للتبويبات الخمسة
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "📈 1. نظرة عامة وتصفية البيانات",
     "📊 2. الرسوم البيانية والرؤى (EDA)",
-    "🔮 3. التنبؤ بمغادرة عميل (Prediction)",
-    "🎯 4. شرائح العملاء (Segmentation)"
+    "🔮 3. التنبؤ بمغادرة عميل (Classification)",
+    "🎯 4. شرائح العملاء (K-Means)",
+    "🔗 5. قواعد الارتباط (Apriori)"
 ])
 
 # ==========================================
@@ -150,11 +154,11 @@ with tab3:
             'tenure': tenure_input,
             'MonthlyCharges': monthly_input,
             'TotalCharges': total_input,
-            'gender_1': 1,
-            'Partner_1': 1 if partner_input == 'Yes' else 0,
-            'Dependents_1': 1 if dependents_input == 'Yes' else 0,
-            'PhoneService_1': 1,
-            'PaperlessBilling_1': 1 if paperless_input == 'Yes' else 0,
+            'gender': 1,
+            'Partner': 1 if partner_input == 'Yes' else 0,
+            'Dependents': 1 if dependents_input == 'Yes' else 0,
+            'PhoneService': 1,
+            'PaperlessBilling': 1 if paperless_input == 'Yes' else 0,
             'MultipleLines_No phone service': 0,
             'MultipleLines_Yes': 1,
             'InternetService_Fiber optic': 1 if internet_input == 'Fiber optic' else 0,
@@ -217,10 +221,10 @@ with tab3:
                 st.info("• العميل في حالة ولاء جيدة: يمكن ترشيح باقات إضافية (Cross-selling) ومكافآت ولاء.")
 
 # ==========================================
-# التبويب 4: شرائح العملاء
+# التبويب 4: شرائح العملاء (K-Means)
 # ==========================================
 with tab4:
-    st.subheader("🎯 تقسيم العملاء إلى شرائح سلوكية (Customer Segmentation)")
+    st.subheader("🎯 تقسيم العملاء إلى شرائح سلوكية (Customer Segmentation - K-Means)")
     
     seg_col1, seg_col2 = st.columns(2)
     
@@ -236,3 +240,19 @@ with tab4:
         img8_path = os.path.join(reports_dir, "08_customer_clusters.png")
         if os.path.exists(img8_path):
             st.image(img8_path, use_container_width=True)
+
+# ==========================================
+# التبويب 5: قواعد الارتباط (Apriori)
+# ==========================================
+with tab5:
+    st.subheader("🔗 قواعد الارتباط المستخرجة بخوارزمية Apriori (Association Rules)")
+    st.markdown("توضح القواعد التالية السلوكيات والخدمات المشتركة الأكثر ارتباطاً بمغادرة العملاء (مرتبة حسب معامل الرفع **Lift**):")
+    
+    if not rules_df.empty:
+        st.dataframe(rules_df, use_container_width=True)
+        st.info("💡 **دليل قراءة المقاييس:**\n"
+                "* **Support (الدعم):** نسبة تواجد هذه الحزمة بين جميع العملاء في قاعدة البيانات.\n"
+                "* **Confidence (الثقة):** نسبة احتمال حدوث المغادرة عند اشتراك العميل في هذه الحزمة المحددة.\n"
+                "* **Lift (معامل الرفع):** قوة الارتباط؛ كلما زادت القيمة عن 1 دلت على ارتباط سببي قوي جداً.")
+    else:
+        st.warning("⚠️ ملف قواعد الارتباط غير موجود.")
