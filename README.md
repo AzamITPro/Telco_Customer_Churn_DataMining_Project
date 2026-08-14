@@ -5,13 +5,16 @@
 ## 🚀 كيفية تشغيل المشروع
 
 1. **تثبيت المكتبات المطلوبة:**
+
    ```bash
    pip install -r requirements.txt
    ```
+
    تشغيل واجهة النظام التفاعلي: (Operating the interactive system interface:)
    streamlit run app/main.py
    تشغيل الاختبارات الآلية الشاملة: (Running comprehensive automated tests:)
    python src/test_system.py
+
    📁 هيكل مجلدات المشروع
    data/: يحتوي على البيانات الخام والبيانات المنظفة والمعالجة.
 
